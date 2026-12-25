@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { HUB_TRAINER_API_PREFIX } from '@/lib/hub-paths';
 
 type Gate = 'loading' | 'ready' | 'signed-out' | 'pending' | 'down';
 
@@ -33,7 +34,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     let live = true;
     (async () => {
       try {
-        const res = await fetch('/api/trainer/auth/me', { cache: 'no-store', credentials: 'include' });
+        const res = await fetch(`${HUB_TRAINER_API_PREFIX}/auth/me`, { cache: 'no-store', credentials: 'include' });
         if (!live) return;
         if (res.status === 401) {
           setGate('signed-out');
@@ -66,7 +67,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     try {
       const path = mode === 'login' ? '/auth/login' : '/auth/register';
       const body = mode === 'login' ? { email, password } : { email, username, password };
-      const res = await fetch(`/api/trainer${path}`, {
+      const res = await fetch(`${HUB_TRAINER_API_PREFIX}${path}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
