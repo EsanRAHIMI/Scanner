@@ -6,6 +6,7 @@ import { Button } from '@/ui/button';
 
 import { clientLog, safelyVoid } from '@/lib/client-log';
 import { getPublicServiceUrl } from '@/lib/public-urls';
+import { HUB_TRAINER_API_PREFIX } from '@/lib/hub-paths';
 
 type Product = {
   id: string;
@@ -201,7 +202,7 @@ export default function ScannerPage() {
     try {
       setTrainerClassesError(null);
 
-      const res = await fetch('/api/trainer/classes', { cache: 'no-store', credentials: 'include' });
+      const res = await fetch(`${HUB_TRAINER_API_PREFIX}/classes`, { cache: 'no-store', credentials: 'include' });
       const text = await res.text();
 
       if (res.status === 401 || res.status === 403) {
@@ -573,7 +574,7 @@ export default function ScannerPage() {
     try {
       setAirtableCollectionCodeError(null);
 
-      const url = `/api/trainer/dam/collection-code?collection_name=${encodeURIComponent(name)}`;
+      const url = `${HUB_TRAINER_API_PREFIX}/dam/collection-code?collection_name=${encodeURIComponent(name)}`;
       const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
       const text = await res.text();
       if (!res.ok) {
