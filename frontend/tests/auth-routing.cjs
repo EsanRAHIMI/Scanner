@@ -75,7 +75,7 @@ async function main() {
     const scannerBundles = await Promise.all(scannerScripts.map(async p => (await fetch(base + p)).text()));
     const scanner = scannerBundles.find(s => s.includes('trainer_classes_load_failed'));
     assert.ok(scanner, 'Scanner is in the production client bundle');
-    assert.ok(scanner.includes('/hub/trainer') && scanner.includes('/dam/collection-code'), 'Scanner uses the hub proxy');
+    assert.ok(scanner.includes('HUB_TRAINER_API_PREFIX') && scanner.includes('/dam/collection-code') && scannerBundles.some(s => s.includes('/hub/trainer')), 'Scanner uses the shared hub proxy');
     assert.ok(!scanner.includes('/api/trainer/classes') && !scanner.includes('/api/trainer/dam/collection-code'), 'Scanner avoids inference API route');
 
     res = await fetch(base + '/hub/trainer/auth/me');
