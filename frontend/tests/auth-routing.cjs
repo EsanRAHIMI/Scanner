@@ -27,6 +27,10 @@ async function main() {
       } else if (req.url === '/auth/login') {
         res.setHeader('set-cookie', 'trainer_auth=synthetic; Path=/; HttpOnly');
         res.end('{"status":"ok"}');
+      } else if (req.url === '/classes') {
+        res.end('[{"id":"synthetic","name":"Synthetic"}]');
+      } else if (req.url === '/dam/collection-code?collection_name=synthetic-check') {
+        res.end('{"code":"synthetic"}');
       } else if (req.url === '/auth/register') {
         res.end('{"status":"pending"}');
       } else {
@@ -64,6 +68,16 @@ async function main() {
     assert.ok(gate.includes('/hub/trainer'), 'AccessGate uses the hub proxy');
     assert.ok(!gate.includes('/api/trainer/auth/me'), 'AccessGate does not use the inference API route');
 
+    res = await fetch(base + '/scanner');
+    assert.equal(res.status, 200);
+    const scannerHtml = await res.text();
+    const scannerScripts = [...scannerHtml.matchAll(/src="([^" ]+\.js)"/g)].map(match => match[1]).filter(p => p.startsWith('/_next/'));
+    const scannerBundles = await Promise.all(scannerScripts.map(async p => (await fetch(base + p)).text()));
+    const scanner = scannerBundles.find(s => s.includes('trainer_classes_load_failed'));
+    assert.ok(scanner, 'Scanner is in the production client bundle');
+    assert.ok(scanner.includes('/hub/trainer') && scanner.includes('/dam/collection-code'), 'Scanner uses the hub proxy');
+    assert.ok(!scanner.includes('/api/trainer/classes') && !scanner.includes('/api/trainer/dam/collection-code'), 'Scanner avoids inference API route');
+
     res = await fetch(base + '/hub/trainer/auth/me');
     assert.equal(res.status, 401);
     const credentials = { email: 'qa@example.invalid', password: 'synthetic-only' };
@@ -76,12 +90,17 @@ async function main() {
     res = await post('/hub/trainer/auth/register', { ...credentials, username: 'qa' });
     assert.equal(res.status, 200);
     assert.equal((await res.json()).status, 'pending');
+    res = await fetch(base + '/hub/trainer/classes');
+    assert.equal(res.status, 200);
+    res = await fetch(base + '/hub/trainer/dam/collection-code?collection_name=synthetic-check');
+    assert.equal(res.status, 200);
     assert.deepEqual(calls.map(c => [c.method, c.path]), [
       ['GET', '/auth/me'], ['POST', '/auth/login'], ['GET', '/auth/me'], ['POST', '/auth/register'],
+      ['GET', '/classes'], ['GET', '/dam/collection-code?collection_name=synthetic-check'],
     ]);
     assert.deepEqual(JSON.parse(calls[1].body), credentials);
     assert.equal(calls[2].cookie, 'trainer_auth=synthetic');
-    console.log('PASS: production Dashboard uses the hub proxy; session, login cookies, and pending registration work.');
+    console.log('PASS: production Dashboard uses the hub proxy; session, login cookies, and pending registration work; Scanner lookups reach Trainer.');
   } finally {
     next.kill();
     await close(upstream);
